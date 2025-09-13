@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Financial Tool</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+    h1 { color: #333; }
+    .card { background: white; padding: 20px; margin: 15px 0; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    input, button { padding: 10px; margin: 5px; border-radius: 5px; border: 1px solid #ccc; }
+    button { background: #4f46e5; color: white; cursor: pointer; }
+    button:hover { background: #3730a3; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 5px 0; }
+    .alert { font-weight: bold; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <h1>💰 AI Financial Dashboard</h1>
+
+  <!-- Add Expense -->
+  <div class="card">
+    <h2>Add Expense</h2>
+    <input type="text" id="desc" placeholder="Description (e.g. coffee, uber)" />
+    <input type="number" id="amount" placeholder="Amount" />
+    <input type="date" id="date" />
+    <button onclick="addExpense()">Add</button>
+  </div>
+
+  <!-- Budget Alert -->
+  <div class="card">
+    <h2>Budget Alert</h2>
+    <p id="alert">No expenses yet.</p>
+  </div>
+
+  <!-- Expenses List -->
+  <div class="card">
+    <h2>Expenses</h2>
+    <ul id="expenseList"></ul>
+  </div>
+
+  <!-- Spending Chart -->
+  <div class="card">
+    <h2>Spending Chart</h2>
+    <canvas id="spendingChart" width="400" height="200"></canvas>
+  </div>
+
+<script>
+  let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+  const budgetLimit = 500;
+
+  function categorize(desc) {
+    desc = desc.toLowerCase();
+    if (desc.includes("coffee") || desc.includes("restaurant") || desc.includes("grocery")) return "Food";
+    if (desc.includes("uber") || desc.includes("bus") || desc.includes("fuel")) return "Transport";
+    if (desc.includes("netflix") || desc.includes("movie") || desc.includes("game")) return "Entertainment";
+    if (desc.includes("amazon") || desc.includes("mall") || desc.includes("clothes")) return "Shopping";
+    return "Other";
+  }
+
+  function addExpense() {
+    const desc = document.getElementById("desc").value;
+    const amount = parseFloat(document.getElementById("amount").value);
+    const date = document.getElementById("date").value;
+    if (!desc || !amount || !date) return alert("Please fill all fields");
+
+    const exp = { desc, amount, date, category: categorize(desc) };
+    expenses.push(exp);
+    localStorage.setItem("expenses", JSON.stringify(expenses));
+    render();
+  }
+
+  function render() {
+    // List expenses
+    const list = document.getElementById("expenseList");
+    list.innerHTML = "";
+    expenses.forEach(e => {
+      const li = document.createElement("li");
+      li.textContent = ${e.date} - ${e.category} - ₹${e.amount} (${e.desc});
+      list.appendChild(li);
+    });
+
+    // Budget Alert
+    const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+    const alertBox = document.getElementById("alert");
+    if (total > budgetLimit) {
+      alertBox.textContent = ⚠ Budget exceeded! Spent ₹${total} / Limit ₹${budgetLimit};
+      alertBox.style.color = "red";
+    } else {
+      alertBox.textContent = ✅ Within budget. Spent ₹${total} / Limit ₹${budgetLimit};
+      alertBox.style.color = "green";
+    }
+
+    // Chart
+    const ctx = document.getElementById("spendingChart").getContext("2d");
+    const categories = {};
+    expenses.forEach(e => {
+      categories[e.category] = (categories[e.category] || 0) + e.amount;
+    });
+
+    if (window.chart) window.chart.destroy();
+    window.chart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: Object.keys(categories),
+        datasets: [{
+          label: "Spending by Category",
+          data: Object.values(categories),
+          backgroundColor: ["#4f46e5", "#22c55e", "#f59e0b", "#ef4444", "#6b7280"]
+        }]
+      }
+    });
+  }
+
+  render();
+</script>
+
+</body>
+</html>
